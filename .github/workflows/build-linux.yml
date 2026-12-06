@@ -1,0 +1,42 @@
+name: Build Lightest Cloud Linux
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    timeout-minutes: 30
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git unzip build-essential binutils libssl-dev zlib1g-dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify and unpack signed kit
+        shell: bash
+        run: |
+          sha256sum -c build-kit.sha256
+          mkdir -p "$RUNNER_TEMP/lightest-kit"
+          unzip -q release/LightestLinux-build-kit.zip -d "$RUNNER_TEMP/lightest-kit"
+      - name: Build agent, run checks, package Cloud
+        shell: bash
+        run: |
+          bash "$RUNNER_TEMP/lightest-kit/Lightest Loader Linux/native/linux/build.sh"
+          mkdir -p "$RUNNER_TEMP/lightest-artifact"
+          for cloud in "$RUNNER_TEMP/lightest-kit/Lightest Loader Linux"/build/linux-*/'Lightest Cloud Linux - '*; do
+            [[ -d "$cloud" ]] || continue
+            tar -czf "$RUNNER_TEMP/lightest-artifact/LightestCloud-linux-x86_64.tar.gz" -C "$(dirname "$cloud")" "$(basename "$cloud")"
+          done
+          test -f "$RUNNER_TEMP/lightest-artifact/LightestCloud-linux-x86_64.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: LightestCloud-linux-x86_64
+          path: ${{ runner.temp }}/lightest-artifact/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
