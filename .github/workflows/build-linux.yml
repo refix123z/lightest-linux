@@ -12,8 +12,12 @@ jobs:
     steps:
       - name: Install build dependencies
         run: |
-          printf 'deb http://archive.debian.org/debian buster main\n' > /etc/apt/sources.list
+          printf '%s\n' \
+            'deb http://archive.debian.org/debian buster main' \
+            'deb http://archive.debian.org/debian-security buster/updates main' \
+            > /etc/apt/sources.list
           apt-get -o Acquire::Check-Valid-Until=false update
+          apt-cache policy libc6 libc6-dev dpkg dpkg-dev
           apt-get install -y --no-install-recommends ca-certificates curl git unzip build-essential binutils python3 perl xvfb xauth fonts-dejavu-core libx11-6 libxext6 libxi6 libxrender1 libxtst6 libfreetype6 fontconfig
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
